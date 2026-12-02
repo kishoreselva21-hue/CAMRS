@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SaralEMI — Cash-Flow Adaptive Loan &amp; EMI System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ==================== 1. INTERACTIVE LOGIN & SIGN-UP ==================== -->
+  <section id="auth-screen" class="auth-page">
+    <div class="auth-orb orb-1"></div>
+    <div class="auth-orb orb-2"></div>
+
+    <div class="auth-box">
+      <div class="brand-header">
+        <div class="brand-icon">₹</div>
+        <div>
+          <h1>SaralEMI</h1>
+          <p>Adaptive EMI, Multi-Lender Network &amp; 6-Month Planner</p>
+        </div>
+      </div>
+
+      <div class="auth-mode-switch">
+        <button type="button" class="mode-btn active" id="btn-mode-login">Existing Login</button>
+        <button type="button" class="mode-btn" id="btn-mode-register">Create New Login</button>
+      </div>
+
+      <div class="role-selector">
+        <button type="button" class="role-card active" id="role-card-borrower" data-role="borrower">
+          <span class="role-emoji">👤</span>
+          <strong>Borrower</strong>
+          <small>Manage salary, loans &amp; 6M plan</small>
+        </button>
+        <button type="button" class="role-card" id="role-card-lender" data-role="lender">
+          <span class="role-emoji">🏦</span>
+          <strong>Lender / Bank</strong>
+          <small>Share code &amp; track network</small>
+        </button>
+      </div>
+
+      <!-- SIGN IN FORM -->
+      <form id="login-form" class="auth-form">
+        <div class="field">
+          <label for="login-email">Email / Login ID</label>
+          <input type="text" id="login-email" placeholder="e.g., ravi@demo.com" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" required />
+        </div>
+
+        <div class="quick-demo-strip">
+          <span>Try Sample:</span>
+          <button type="button" class="chip-btn" id="fill-demo-borrower">Borrower (Ravi)</button>
+          <button type="button" class="chip-btn" id="fill-demo-lender-1">Bank 1 (JANATA-01)</button>
+          <button type="button" class="chip-btn" id="fill-demo-lender-2">Bank 2 (APEX-02)</button>
+        </div>
+
+        <button type="submit" class="btn-main">Enter Workspace →</button>
+      </form>
+
+      <!-- CREATE NEW ACCOUNT FORM -->
+      <form id="register-form" class="auth-form hidden">
+        <div class="field">
+          <label id="reg-name-label" for="reg-name">Your Full Name</label>
+          <input type="text" id="reg-name" placeholder="e.g., Karthik Nair" required />
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="reg-email">Email / Login ID</label>
+            <input type="text" id="reg-email" placeholder="e.g., karthik@demo.com" required />
+          </div>
+          <div class="field">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" placeholder="Create password" required />
+          </div>
+        </div>
+
+        <!-- Lender-specific code field -->
+        <div id="lender-setup-fields" class="hidden">
+          <div class="field">
+            <label for="reg-lender-code">Your Lender Network Code (Share with Borrowers)</label>
+            <input type="text" id="reg-lender-code" placeholder="e.g., METRO-FIN-09" />
+            <small class="helper-text">Borrowers use this code or your bank name to link with you.</small>
+          </div>
+        </div>
+
+        <!-- Borrower-specific initial profile fields -->
+        <div id="borrower-setup-fields">
+          <div class="two-col">
+            <div class="field">
+              <label for="reg-salary">Monthly Salary / Income (₹)</label>
+              <input type="number" id="reg-salary" value="28000" min="1000" step="500" required />
+            </div>
+            <div class="field">
+              <label for="reg-expenses">Monthly Expenses (₹)</label>
+              <input type="number" id="reg-expenses" value="14000" min="0" step="500" required />
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="reg-loan">First Loan Amount (₹)</label>
+              <input type="number" id="reg-loan" value="40000" min="0" step="500" required />
+            </div>
+            <div class="field">
+              <label for="reg-emi">First Loan Monthly EMI (₹)</label>
+              <input type="number" id="reg-emi" value="4500" min="0" step="100" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="reg-lender-code-input">Link to Lender Code (Optional — leave blank to link later)</label>
+            <input type="text" id="reg-lender-code-input" placeholder="e.g., JANATA-01 or APEX-02" />
+            <small class="helper-text" id="reg-emi-hint">Safe total EMI cap (40% of salary): ₹11,200/mo</small>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-main">Create Account &amp; Launch →</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== 2. LOGGED-IN APP SHELL ==================== -->
+  <div id="app-wrapper" class="app-wrapper hidden">
+    <header class="navbar">
+      <div class="nav-brand">
+        <span class="nav-logo">₹ SaralEMI</span>
+        <span class="nav-pill" id="nav-role-tag">Borrower</span>
+        <span class="code-pill hidden" id="nav-lender-code">Code: JANATA-01</span>
+      </div>
+      <div class="nav-user">
+        <span id="nav-user-greeting">Hello, User</span>
+        <button type="button" class="btn-secondary" id="btn-logout">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- ==================== A. BORROWER DASHBOARD ==================== -->
+    <main id="borrower-dashboard" class="container hidden">
+      <div class="welcome-card">
+        <div>
+          <h2 id="b-heading">Welcome, Borrower</h2>
+          <p id="b-subheading">Track monthly surplus, manage multiple loans &amp; lenders, and preview your next 6 months.</p>
+        </div>
+        <div class="status-pill" id="b-health-badge">● Buffer Active</div>
+      </div>
+
+      <!-- 4 Key Summary Cards -->
+      <div class="summary-grid">
+        <div class="stat-card card-green">
+          <span class="stat-label">Safety Buffer Saved</span>
+          <strong class="stat-num" id="card-buffer">₹0</strong>
+          <span class="stat-note" id="card-buffer-months">Covers 0.0 months of active EMI</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">Active Debt Remaining</span>
+          <strong class="stat-num" id="card-active-debt">₹0</strong>
+          <span class="stat-note" id="card-loan-counts">0 active • 0 paid off</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">Total Monthly EMI</span>
+          <strong class="stat-num" id="card-total-emi">₹0</strong>
+          <span class="stat-note" id="card-safe-emi">Safe cap (40%): ₹0/mo</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">Est. Monthly Surplus</span>
+          <strong class="stat-num" id="card-est-surplus">₹0</strong>
+          <span class="stat-note" id="card-surplus-note">Salary − Expenses</span>
+        </div>
+      </div>
+
+      <!-- Row 1: Monthly Salary/EMI Entry + History Chart -->
+      <div class="main-grid">
+        <div class="card">
+          <h3>1. Log This Month's Salary, Expenses &amp; EMI</h3>
+          <p class="card-desc">Extra surplus feeds your Safety Buffer; low-surplus months draw from your buffer to pay active loans.</p>
+
+          <form id="monthly-entry-form">
+            <div class="two-col">
+              <div class="field">
+                <label for="inp-month">Month Label</label>
+                <input type="text" id="inp-month" required />
+              </div>
+              <div class="field">
+                <label for="inp-salary">Monthly Salary / Income (₹)</label>
+                <input type="number" id="inp-salary" min="0" step="500" required />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="inp-expenses">Monthly Expenses (₹)</label>
+                <input type="number" id="inp-expenses" min="0" step="500" required />
+              </div>
+              <div class="field">
+                <label for="inp-emi">Total EMI to Pay This Month (₹)</label>
+                <input type="number" id="inp-emi" min="0" step="100" required />
+              </div>
+            </div>
+
+            <div class="calc-box">
+              <div class="calc-row">
+                <span>Monthly Surplus (Salary − Expenses):</span>
+                <strong id="calc-surplus">₹0</strong>
+              </div>
+              <div class="calc-row">
+                <span>Safety Buffer Change:</span>
+                <strong id="calc-buffer-change">₹0</strong>
+              </div>
+              <p class="calc-explanation" id="calc-plain-message"></p>
+            </div>
+
+            <button type="submit" class="btn-main">Record Month &amp; Apply to Active Loans</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>2. Past Monthly Surplus vs. Safety Buffer</h3>
+          <p class="card-desc">Shows how your monthly surplus and buffer reserve have moved over time.</p>
+          <div class="chart-container">
+            <canvas id="borrowerHistoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Link to Lenders + Add / Pay Off / Remove Loans -->
+      <div class="main-grid mt-24">
+        <!-- Link to Lenders via Code or Name -->
+        <div class="card">
+          <h3>3. Linked Lenders Network (Many-to-Many)</h3>
+          <p class="card-desc">Link to lenders using their <strong>Lender Code</strong> (e.g., <code>JANATA-01</code>, <code>APEX-02</code>) or exact bank name. You can link to multiple lenders.</p>
+
+          <form id="link-lender-form" class="inline-form">
+            <input type="text" id="inp-lender-lookup" placeholder="Enter Lender Code or Name (e.g., APEX-02)" required />
+            <button type="submit" class="btn-accent">Link Lender</button>
+          </form>
+
+          <div class="helper-list" id="available-lenders-hint"></div>
+
+          <div id="linked-lenders-list" class="linked-list mt-16"></div>
+        </div>
+
+        <!-- Add New Loan / Pay Off / Remove Loans -->
+        <div class="card">
+          <h3>4. Add a New Loan</h3>
+          <p class="card-desc">Take a new loan anytime—even after paying off an old loan. Assign it to a linked lender or keep it personal.</p>
+
+          <form id="add-loan-form">
+            <div class="two-col">
+              <div class="field">
+                <label for="loan-title">Loan Purpose / Name</label>
+                <input type="text" id="loan-title" placeholder="e.g., Shop Stock Loan" required />
+              </div>
+              <div class="field">
+                <label for="loan-lender-select">Lender (Optional)</label>
+                <select id="loan-lender-select">
+                  <option value="">Personal / Unlinked</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="loan-principal">Loan Principal Amount (₹)</label>
+                <input type="number" id="loan-principal" min="500" step="500" value="30000" required />
+              </div>
+              <div class="field">
+                <label for="loan-emi">Monthly EMI (₹)</label>
+                <input type="number" id="loan-emi" min="100" step="100" value="3000" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn-main">+ Add New Loan to Account</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Row 3: All Loans Table (Pay Off Remaining / Remove / Status Synced with Lender) -->
+      <div class="card mt-24">
+        <h3>5. Your Loans (Active &amp; Paid Off)</h3>
+        <p class="card-desc">Pay off a loan early, watch completed loans turn <strong>PAID OFF</strong> and free up EMI, or remove old entries.</p>
+        <div class="table-wrap">
+          <table class="simple-table">
+            <thead>
+              <tr>
+                <th>Loan</th>
+                <th>Linked Lender</th>
+                <th>Original</th>
+                <th>Remaining</th>
+                <th>Monthly EMI</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="borrower-loans-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Row 4: 6-Month EMI Payment Strategy & Projections -->
+      <div class="card mt-24">
+        <div class="strategy-header">
+          <div>
+            <h3>6. 6-Month EMI Strategy &amp; Cash-Flow Projections</h3>
+            <p class="card-desc" style="margin-bottom:0;">Forward 6-month simulation showing projected surplus, buffer cushion, EMI coverage, and remaining debt.</p>
+          </div>
+          <div class="scenario-tabs" id="scenario-tabs">
+            <button type="button" class="scenario-btn active" data-scenario="steady">Steady Salary</button>
+            <button type="button" class="scenario-btn" data-scenario="boost">Festival / +20% Boost</button>
+            <button type="button" class="scenario-btn" data-scenario="dip">Monsoon / -25% Dip</button>
+          </div>
+        </div>
+
+        <div class="strategy-summary-banner" id="strategy-takeaway"></div>
+
+        <div class="projection-grid mt-16">
+          <div class="chart-container">
+            <canvas id="sixMonthProjectionChart"></canvas>
+          </div>
+          <div class="table-wrap">
+            <table class="simple-table">
+              <thead>
+                <tr>
+                  <th>Future Month</th>
+                  <th>Proj. Salary</th>
+                  <th>Proj. Surplus</th>
+                  <th>EMI Covered</th>
+                  <th>Proj. Buffer</th>
+                  <th>Debt Left</th>
+                </tr>
+              </thead>
+              <tbody id="six-month-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 5: Passbook History -->
+      <div class="card mt-24">
+        <h3>7. Monthly Payment &amp; Buffer Passbook</h3>
+        <div class="table-wrap">
+          <table class="simple-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Salary</th>
+                <th>Expenses</th>
+                <th>Surplus</th>
+                <th>EMI Target</th>
+                <th>Buffer Δ</th>
+                <th>Paid</th>
+                <th>Buffer Left</th>
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody id="borrower-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== B. LENDER / BANK DASHBOARD ==================== -->
+    <main id="lender-dashboard" class="container hidden">
+      <div class="welcome-card">
+        <div>
+          <h2 id="l-heading">Lender Portfolio Dashboard</h2>
+          <p id="l-subheading">Share your Lender Code so borrowers can link to you. Manage multiple borrowers and update loan status or terms directly.</p>
+        </div>
+        <div class="status-pill" id="l-code-badge">Lender Code: JANATA-01</div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-card">
+          <span class="stat-label">Linked Borrowers</span>
+          <strong class="stat-num" id="l-linked-borrowers">0</strong>
+          <span class="stat-note">Joined via your lender code</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Linked Active Debt</span>
+          <strong class="stat-num" id="l-linked-debt">₹0</strong>
+          <span class="stat-note">Remaining across linked loans</span>
+        </div>
+        <div class="stat-card card-green">
+          <span class="stat-label">Borrowers' Buffer Pool</span>
+          <strong class="stat-num" id="l-linked-buffer">₹0</strong>
+          <span class="stat-note">Default-cushion reserve</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Paid-Off Loans</span>
+          <strong class="stat-num" id="l-paid-loans">0</strong>
+          <span class="stat-note">Successfully completed</span>
+        </div>
+      </div>
+
+      <div class="card mt-24">
+        <h3>Linked Borrowers &amp; Live Loan Controls</h3>
+        <p class="card-desc">Changes you make to a borrower's loan status, EMI, or remaining balance update on the borrower's dashboard too.</p>
+        <div class="table-wrap">
+          <table class="simple-table">
+            <thead>
+              <tr>
+                <th>Borrower</th>
+                <th>Loan</th>
+                <th>Salary</th>
+                <th>Remaining Debt</th>
+                <th>Monthly EMI</th>
+                <th>Buffer</th>
+                <th>Status</th>
+                <th>Lender Action</th>
+              </tr>
+            </thead>
+            <tbody id="lender-loans-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
